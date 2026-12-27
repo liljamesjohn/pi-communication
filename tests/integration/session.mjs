@@ -9,10 +9,10 @@ import { createAgentSession, SessionManager, SettingsManager, DefaultResourceLoa
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-async function setup(t, mode, child = false) {
+async function setup(t, mode, child = false, settings = {}, extra = []) {
   const cwd = mkdtempSync(join(tmpdir(), "pi session "));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
-  const settingsManager = SettingsManager.inMemory({retry: {enabled:false}});
+  const settingsManager = SettingsManager.inMemory({retry: {enabled:false}, ...settings});
   const modelRuntime = await ModelRuntime.create({
     authPath: join(cwd, "auth.json"), modelsPath: null, modelsStorePath: join(cwd, "models")
   });
@@ -22,7 +22,7 @@ async function setup(t, mode, child = false) {
     cwd, agentDir: cwd, settingsManager, noExtensions:true, noContextFiles:true,
     noSkills:true, noPromptTemplates:true, noThemes:true,
     additionalExtensionPaths: child ? [] : [root],
-    extensionFactories: [pi => {
+    extensionFactories: [...extra, pi => {
       pi.on("before_agent_start", e => {
         e.systemPromptOptions.sections.fixture = "Independent guidance";
       });
@@ -70,6 +70,37 @@ test("effective prompt across turns, streaming, controls and tool continuation",
   assert.equal(requests.length, 14);
   for (const p of requests.slice(-2)) assert.equal(p.split("<pi_communication>").length, 2);
   assert.deepEqual(session.getActiveToolNames(), tools);
+});
+
+test("forced prompt is respected", async t => {
+  const {session, faux, requests, respond} = await setup(t, "tui", false, {}, [pi => {
+    pi.on("before_agent_start", () => ({systemPrompt:"Exact prompt"}));
+  }]);
+  faux.appendResponses([respond()]);
+  await session.prompt("Hello");
+  assert.deepEqual(requests,["Exact prompt"]);
+});
+
+test("compaction preserves disabled state and reload restores default", async t => {
+  const {session, faux, ask} = await setup(t, "tui", false, {compaction:{keepRecentTokens: 1}});
+  await ask(true);
+  await session.prompt("/communication off");
+  await ask(false);
+  faux.appendResponses([fauxAssistantMessage("Summary"), fauxAssistantMessage("Turn prefix")]);
+  await session.compact();
+  await ask(false);
+  await session.reload();
+  await ask(true);
+});
+
+test("retry after a transient provider failure does not duplicate policy", async t => {
+  const {session, faux, requests, respond} = await setup(t, "tui", false, {
+    retry: {enabled:true, maxRetries:1, baseDelayMs:1}
+  });
+  faux.appendResponses([fauxAssistantMessage("", {stopReason:"error",errorMessage:"503 Service Unavailable"}), respond()]);
+  await session.prompt("Hello");
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].split("<pi_communication>").length,2);
 });
 
 for (const mode of ["print","json","rpc","tui"]) {
