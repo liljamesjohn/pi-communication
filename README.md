@@ -43,6 +43,6 @@ Pinned refs do not advance automatically. Note the current source with `pi list`
 
 ## Development
 
-Use Node.js 24 or newer, Git and npm. Run `npm ci` and `npm run check`. See [contributing](CONTRIBUTING.md), [evaluation](evaluation/README.md), [security](SECURITY.md) and the [changelog](CHANGELOG.md).
+Use Node.js 24 or newer, Git and npm. Run `npm ci` and `npm run check`. See [evaluation](evaluation/README.md), [security](SECURITY.md) and the [changelog](CHANGELOG.md).
 
 [MIT licence](LICENSE).
