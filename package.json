@@ -16,7 +16,6 @@
   },
   "files": [
     "src",
-    "CHANGELOG.md",
     "SECURITY.md"
   ],
   "peerDependencies": {
