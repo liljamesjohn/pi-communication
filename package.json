@@ -15,8 +15,7 @@
     ]
   },
   "files": [
-    "src",
-    "SECURITY.md"
+    "src"
   ],
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*"
