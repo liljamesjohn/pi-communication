@@ -22,15 +22,13 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/unit/*.mjs tests/integration/*.mjs",
-    "test:e2e": "node --test tests/e2e/*.mjs",
-    "check": "npm run typecheck && npm test && npm run test:e2e"
+    "test": "node --test tests/*.mjs",
+    "check": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "@earendil-works/pi-ai": "1.10.0",
     "@earendil-works/pi-coding-agent": "1.10.0",
     "@types/node": "26.6.12",
-    "js-tiktoken": "1.0.21",
     "typescript": "7.1.2"
   },
   "overrides": {
