@@ -55,19 +55,15 @@ async function setup(t, mode, child = false, settings = {}, extra = []) {
   return {session, faux, requests, events, ask, respond};
 }
 
-test("effective prompt across turns, streaming, controls and tool continuation", async t => {
+test("effective prompt across turns, streaming and tool continuation", async t => {
   const {session, faux, requests, events, ask, respond} = await setup(t, "tui");
   const tools = session.getActiveToolNames();
   for (let i=0; i<10; i++) await ask(true);
   assert.ok(events.filter(type => type === "message_update").length > 10);
-  await session.prompt("/communication off");
-  await ask(false);
-  await session.prompt("/communication on");
-  await ask(true);
   faux.appendResponses([respond([fauxToolCall("read",{path:"missing.txt"})],"toolUse"), respond()]);
   await session.prompt("Read missing.txt");
   assert.ok(events.includes("tool_execution_end"));
-  assert.equal(requests.length, 14);
+  assert.equal(requests.length, 12);
   for (const p of requests.slice(-2)) assert.equal(p.split("<pi_communication>").length, 2);
   assert.deepEqual(session.getActiveToolNames(), tools);
 });
@@ -81,14 +77,13 @@ test("forced prompt is respected", async t => {
   assert.deepEqual(requests,["Exact prompt"]);
 });
 
-test("compaction preserves disabled state and reload restores default", async t => {
+test("policy remains present across compaction and reload", async t => {
   const {session, faux, ask} = await setup(t, "tui", false, {compaction:{keepRecentTokens: 1}});
   await ask(true);
-  await session.prompt("/communication off");
-  await ask(false);
+  await ask(true);
   faux.appendResponses([fauxAssistantMessage("Summary"), fauxAssistantMessage("Turn prefix")]);
   await session.compact();
-  await ask(false);
+  await ask(true);
   await session.reload();
   await ask(true);
 });

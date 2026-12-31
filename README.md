@@ -27,29 +27,19 @@ pi install "$source_ref"  # lasting installation
 pi list
 ```
 
-Restart Pi or run `/reload`. Check `/communication` in an interactive session.
-
-## Controls
-
-| Command | Effect |
-| --- | --- |
-| `/communication` or `/communication status` | Show the requested state and last known outcome. |
-| `/communication off` | Stop adding the policy on the next run. |
-| `/communication on` | Resume adding it on the next run. |
-
-On by default. New, resumed, forked and reloaded sessions reset to on. Compaction preserves the setting. There is no settings file. Ask for whatever depth or format you need.
+Restart Pi or run `/reload`. The policy applies automatically in interactive sessions. Ask for whatever depth or format you need.
 
 ## How it works
 
-The extension contributes [one policy](src/policy.md) to Pi's structured prompt before eligible TUI runs. No rewriting, custom rendering, new tools or extra model calls. Print, JSON and RPC runs receive no guidance. A forced complete prompt can override the policy. Check status after a run for conflicts. If the policy is missing, check the installation and reload.
+The extension contributes [one policy](src/policy.md) to Pi's structured prompt before eligible TUI runs. No rewriting, custom rendering, new tools or extra model calls. Print, JSON and RPC runs receive no guidance. A forced complete prompt can override the policy. The extension loads and validates the policy at initialisation. A missing or invalid policy prevents the extension from loading. An existing section with the same name is left untouched.
 
-The policy explicitly excludes reasoning, tool use, sub-agent instructions and deliverables. These exclusions are instructions, not a guarantee: the model sees a shared prompt. Pi can retain earlier instructions and replies in session history. Turning guidance off does not erase history. Ordinary Pi prompt transmission and storage still apply.
+The policy explicitly excludes reasoning, tool use, sub-agent instructions and deliverables. These exclusions are instructions, not a guarantee: the model sees a shared prompt. Pi can retain earlier instructions and replies in session history. Ordinary Pi prompt transmission and storage still apply.
 
-TUI mode is not a parent-agent identifier. Use isolated resource loaders or exclude this extension when launching independent interactive children. Later extensions can override prompt content. Status reports contribution, not model compliance.
+TUI mode is not a parent-agent identifier. Use isolated resource loaders or exclude this extension when launching independent interactive children. Later extensions can override prompt content. Prompt guidance does not guarantee model compliance.
 
 ## Update, roll back or remove
 
-Pinned refs do not advance automatically. Note the current source with `pi list`. Remove it with `pi remove "$source_ref"`, then install the desired new or previous pinned ref with `pi install`. Restart or reload and check status. To uninstall, omit reinstallation. Pi manages its own caches and historical sessions.
+Pinned refs do not advance automatically. Note the current source with `pi list`. Remove it with `pi remove "$source_ref"`, then install the desired new or previous pinned ref with `pi install`. Restart or reload. To uninstall, omit reinstallation. Pi manages its own caches and historical sessions.
 
 ## Development
 

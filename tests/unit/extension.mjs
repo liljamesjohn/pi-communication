@@ -7,25 +7,20 @@ import { pathToFileURL } from "node:url";
 import { getEncoding } from "js-tiktoken";
 import register, { loadPolicy } from "../../src/index.ts";
 
-function harness(factory = register, mode = "tui") {
-  const hooks = {}, notices = [];
-  const ctx = {mode, ui: {notify(message) { notices.push(message); }}};
-  let command;
+function harness(factory = register) {
+  const ctx = {mode: "tui"};
+  let beforeStart;
   factory({
-    on(name, fn) { hooks[name] = fn; },
-    registerCommand(name, options) {
-      assert.equal(name, "communication");
-      command = args => options.handler(args, ctx);
+    on(name, fn) {
+      assert.equal(name, "before_agent_start");
+      beforeStart = fn;
     },
   });
-  assert.deepEqual(Object.keys(hooks).sort(), ["before_agent_start","session_start"]);
-  const start = reason => hooks.session_start({reason},ctx);
   const run = (options = {sections:{}}) => {
-    assert.equal(hooks.before_agent_start({systemPromptOptions:options},ctx), undefined);
+    assert.equal(beforeStart({systemPromptOptions:options},ctx), undefined);
     return options.sections?.pi_communication;
   };
-  start("startup");
-  return {start, run, ctx, command, notices};
+  return {run, ctx};
 }
 
 function folder(t) {
@@ -52,17 +47,14 @@ test("reject missing, unreadable, empty and nested policies; normalise CRLF", t 
   assert.equal(loadPolicy(url),"a\nb");
 });
 
-test("missing resource: one sanitised warning, no injection, reload recovery", async t => {
+test("missing resource: registration fails until the policy is restored", async t => {
   const dir = folder(t);
   const entry = join(dir,"index.mts");
   copyFileSync(new URL("../../src/index.ts", import.meta.url),entry);
-  const h = harness((await import(pathToFileURL(entry))).default);
-  assert.equal(h.run(),undefined);
-  assert.equal(h.notices.length,1);
-  assert.ok(!h.notices[0].includes(dir));
+  const factory = (await import(pathToFileURL(entry))).default;
+  assert.throws(() => harness(factory), {code: "ENOENT"});
   writeFileSync(join(dir,"policy.md"),"Valid");
-  h.start("reload");
-  assert.equal(h.run(),"Valid");
+  assert.equal(harness(factory).run(),"Valid");
 });
 
 test("preserve all unrelated input; repeat contributions are idempotent", () => {
@@ -73,7 +65,6 @@ test("preserve all unrelated input; repeat contributions are idempotent", () => 
   h.run(options);
   h.run(options);
   assert.deepEqual(options,expected);
-  assert.deepEqual(h.notices,[]);
 });
 
 test("forced prompts and unknown modes are skipped", () => {
@@ -85,34 +76,10 @@ test("forced prompts and unknown modes are skipped", () => {
   }
 });
 
-test("conflicts and unsupported hosts warn once per cause and recover", () => {
+test("preserve foreign sections and tolerate unsupported hosts", () => {
   const h = harness();
-  for (let i=0;i<2;i++) {
-    assert.equal(h.run({sections:{pi_communication:"foreign"}}),"foreign");
-    assert.equal(h.run({}),undefined);
-    assert.equal(h.run({sections:Object.freeze({})}),undefined);
-  }
-  assert.equal(h.notices.length,3);
-  assert.equal(h.run(),loadPolicy());
-  h.start("reload");
-  h.ctx.ui.notify = () => {throw Error("no UI");};
-  assert.doesNotThrow(() => h.run({}));
-});
-
-test("controls, status, syntax, idempotence and lifecycle", async () => {
-  const h = harness();
-  for (const reason of ["new","resume","fork","reload"]) {
-    await h.command("  OFF ");
-    await h.command("off");
-    await h.command("other");
-    assert.match(h.notices.at(-1),/Usage/);
-    assert.equal(h.run(),undefined);
-    await h.command("status");
-    assert.match(h.notices.at(-1),/disabled/);
-    h.start(reason);
-    assert.equal(h.run(),loadPolicy());
-  }
-  for (const arg of ["off","ON","on",""]) await h.command(arg);
-  assert.match(h.notices.at(-1),/enabled/);
+  assert.equal(h.run({sections:{pi_communication:"foreign"}}),"foreign");
+  assert.equal(h.run({}),undefined);
+  assert.equal(h.run({sections:Object.freeze({})}),undefined);
   assert.equal(h.run(),loadPolicy());
 });

@@ -36,23 +36,7 @@ test("Pi installs, replaces, rolls back and removes isolated package sources", t
     git("commit","-m","test: prepare fixture "+version);
     git("tag","v"+version);
   }
-  // Probe actual command discovery without making an inference request.
-  const probe = join(cwd,"probe.ts");
-  const result = join(cwd,"loaded");
-  writeFileSync(probe,`import {writeFileSync} from 'node:fs';
-    export default function(pi) {
-      pi.registerCommand('probe', {async handler() {
-        writeFileSync('loaded', String(pi.getCommands().some(c => c.name === 'communication')));
-      }});
-    }`);
-  function loaded(expected, ...args) {
-    rmSync(result,{force:true});
-    pi("-e",probe,...args,"--no-session","-p","/probe");
-    assert.equal(readFileSync(result,"utf8"),String(expected));
-  }
-  loaded(true,"-e",repo);
   pi("install",repo);
-  loaded(true);
   assert.match(pi("list"),/test checkout/);
   pi("remove",repo);
   assert.deepEqual(packages(),[]);
@@ -61,9 +45,7 @@ test("Pi installs, replaces, rolls back and removes isolated package sources", t
     pi("install",source);
     assert.deepEqual(packages(),[source]);
     assert.ok(pi("list").includes(source));
-    loaded(true);
     pi("remove",source);
     assert.deepEqual(packages(),[]);
   }
-  loaded(false);
 });

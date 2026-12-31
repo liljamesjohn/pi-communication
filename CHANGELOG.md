@@ -6,5 +6,5 @@
 - Add guidance for result-first replies, evidence, recommendations, approval requests and deliverable fidelity.
 
 ### Runtime
-- Add TUI-only structured prompt contribution and session-local controls.
+- Add automatic structured prompt contribution for interactive TUI runs.
 - Require Pi's structured prompt extension API.

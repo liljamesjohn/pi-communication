@@ -10,4 +10,4 @@
 
 ## Live release checks
 
-Use a clean configuration and a representative interactive setup. Verify activation, detailed explanations, comparison, focused clarification, simulated approvals, full deliverables, streaming and cancellation. Complete a scratch-file task and inspect tool continuation. Verify separate child loaders, off/on, compaction, reload, fork, resume, new session, excluded modes and removal. Test the published ref independently after publication. Never use consequential live actions for approval simulations.
+Use a clean configuration and a representative interactive setup. Verify activation, detailed explanations, comparison, focused clarification, simulated approvals, full deliverables, streaming and cancellation. Complete a scratch-file task and inspect tool continuation. Verify that the policy appears exactly once after compaction, reload, fork, resume and new session creation. Check separate child loaders, excluded modes and removal. Test the published ref independently after publication. Never use consequential live actions for approval simulations.
