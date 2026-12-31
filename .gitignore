@@ -21,7 +21,6 @@ tmp/
 .DS_Store
 .idea/
 .vscode/
-evaluation/results/
 tests/private/
 reports/
 secrets/
